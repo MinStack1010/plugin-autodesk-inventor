@@ -1,0 +1,18 @@
+# Build output
+bin/
+obj/
+dist/
+*.dll
+*.pdb
+*.exe
+
+# IDE
+.vs/
+.vscode/
+*.user
+*.suo
+*.swp
+
+# Logs / temp
+*.log
+*.synode-tmp-*.glb
