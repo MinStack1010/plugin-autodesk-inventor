@@ -17,6 +17,13 @@ namespace Synode.Inventor.AddIn
 
         public const string ExportButtonInternalName = "Synode.InventorExporter.ExportGlb";
         public const string ExportButtonText = "Export to GLB";
+        public const string LoginButtonInternalName = "Synode.InventorExporter.Login";
+        public const string LoginButtonText = "Login to Synode";
+        /// <summary>Separate button shown instead of Login while signed in (a ButtonDefinition cannot be renamed).</summary>
+        public const string LogoutButtonInternalName = "Synode.InventorExporter.Logout";
+        public const string LogoutButtonText = "Logout from Synode";
+        public const string UploadButtonInternalName = "Synode.InventorExporter.Upload";
+        public const string UploadButtonText = "Upload to Library";
         public const string TabInternalName = "id_TabSynode";
         public const string TabDisplayName = "Synode";
         public const string PanelInternalName = "id_PanelSynodeExport";

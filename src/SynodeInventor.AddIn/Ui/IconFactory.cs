@@ -1,22 +1,26 @@
 using System;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
 using System.Runtime.InteropServices;
 using Synode.Inventor.Core;
 
 namespace Synode.Inventor.AddIn.Ui
 {
     /// <summary>
-    /// Creates an icon as stdole.IPictureDisp (the type Inventor requires for a ControlDefinition) from the pixels
-    /// drawn by <see cref="IconRenderer"/>: GDI CreateDIBSection (32bpp) + OleCreatePictureIndirect.
+    /// Creates an icon as stdole.IPictureDisp (the type Inventor requires for a ControlDefinition) from an embedded
+    /// PNG (Resources/Icons/&lt;name&gt;-&lt;size&gt;.png, logical name Synode.Icons.*), or from <see cref="IconRenderer"/> if the
+    /// PNG is missing: GDI CreateDIBSection (32bpp) + OleCreatePictureIndirect.
     /// On failure => returns null and the button is still displayed as text.
     /// </summary>
     internal static class IconFactory
     {
-        public static stdole.IPictureDisp? Create(int size, ISynodeLogger log)
+        public static stdole.IPictureDisp? Create(string iconName, int size, ISynodeLogger log)
         {
             IntPtr hBitmap = IntPtr.Zero;
             try
             {
-                uint[] topDown = IconRenderer.Render(size);
+                uint[] topDown = LoadPng(iconName, size, log) ?? IconRenderer.Render(size);
 
                 var bmi = new BITMAPINFOHEADER
                 {
@@ -67,6 +71,39 @@ namespace Synode.Inventor.AddIn.Ui
             finally
             {
                 if (hBitmap != IntPtr.Zero) DeleteObject(hBitmap);
+            }
+        }
+
+        /// <summary>Embedded PNG as premultiplied BGRA pixels (top-down), or null when the resource is missing or invalid.</summary>
+        private static uint[]? LoadPng(string iconName, int size, ISynodeLogger log)
+        {
+            string resource = "Synode.Icons." + iconName + "-" + size + ".png";
+            try
+            {
+                using Stream? stream = typeof(IconFactory).Assembly.GetManifestResourceStream(resource);
+                if (stream == null)
+                {
+                    log.Warn("Icon: embedded resource '" + resource + "' not found; using the default icon.");
+                    return null;
+                }
+                using var png = new Bitmap(stream);
+                using var bitmap = new Bitmap(png, size, size); // no-op resize for correctly sized PNGs
+                BitmapData data = bitmap.LockBits(new Rectangle(0, 0, size, size), ImageLockMode.ReadOnly, PixelFormat.Format32bppPArgb);
+                try
+                {
+                    var pixels = new int[size * size];
+                    for (int y = 0; y < size; y++) Marshal.Copy(data.Scan0 + y * data.Stride, pixels, y * size, size);
+                    return Array.ConvertAll(pixels, p => unchecked((uint)p));
+                }
+                finally
+                {
+                    bitmap.UnlockBits(data);
+                }
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is ExternalException || ex is IOException)
+            {
+                log.Error("Icon: cannot read embedded resource '" + resource + "'; using the default icon.", ex);
+                return null;
             }
         }
 
